@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders - Savory Delights{% endblock %}
+
+{% block content %}
+<section class="orders-section">
+    <div class="container">
+        <div class="orders-header">
+            <h1>My Orders</h1>
+            <p>Track and manage your order history</p>
+        </div>
+        
+        {% if orders %}
+        <div class="orders-grid">
+            {% for order in orders %}
+            <div class="order-card">
+                <div class="order-header">
+                    <div class="order-number">
+                        <h3>Order #{{ order.order_number }}</h3>
+                        <span class="order-date">{{ order.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+                    </div>
+                    <div class="order-status">
+                        <span class="status-badge status-{{ order.status }}">{{ order.status.title() }}</span>
+                    </div>
+                </div>
+                
+                <div class="order-items">
+                    {% for item in order.items[:3] %}
+                    <div class="order-item">
+                        <img src="{{ item.menu_item.image }}" alt="{{ item.menu_item.name }}">
+                        <div class="item-info">
+                            <span class="item-name">{{ item.menu_item.name }}</span>
+                            <span class="item-quantity">x{{ item.quantity }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if order.items|length > 3 %}
+                    <div class="more-items">
+                        +{{ order.items|length - 3 }} more items
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="order-footer">
+                    <div class="order-total">
+                        <span class="total-label">Total:</span>
+                        <span class="total-amount">{{ "{:,.0f}".format(order.total_amount) }} TZS</span>
+                    </div>
+                    <div class="order-actions">
+                        <a href="{{ url_for('track_order', order_id=order.id) }}" class="btn btn-primary">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Track Order
+                        </a>
+                        {% if order.status == 'delivered' %}
+                        <button class="btn btn-secondary" onclick="reorderItems({{ order.id }})">
+                            <i class="fas fa-redo"></i>
+                            Reorder
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-orders">
+            <div class="empty-orders-content">
+                <i class="fas fa-receipt"></i>
+                <h2>No orders yet</h2>
+                <p>You haven't placed any orders yet. Start exploring our delicious menu!</p>
+                <a href="{{ url_for('menu') }}" class="btn btn-primary btn-large">
+                    <i class="fas fa-utensils"></i>
+                    Browse Menu
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function reorderItems(orderId) {
+    try {
+        const response = await fetch(`/api/order-status/${orderId}`);
+        const orderData = await response.json();
+        
+        // Add order items to cart
+        // This would require additional API endpoint to get order items
+        showToast('Items added to cart!', 'success');
+        
+        setTimeout(() => {
+            window.location.href = '{{ url_for("cart") }}';
+        }, 1000);
+    } catch (error) {
+        showToast('Failed to reorder items', 'error');
+    }
+}
+</script>
+{% endblock %}

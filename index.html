@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-background">
+        <div class="hero-overlay"></div>
+        <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200" alt="Restaurant Interior" class="hero-image">
+    </div>
+    
+    <div class="hero-content">
+        <div class="hero-text">
+            <h1 class="hero-title">
+                <span class="title-line">Exquisite Flavors</span>
+                <span class="title-line">Unforgettable Experience</span>
+            </h1>
+            <p class="hero-subtitle">
+                Discover a culinary journey like no other with our carefully crafted dishes, 
+                made from the finest ingredients and served with passion.
+            </p>
+            <div class="hero-buttons">
+                <a href="{{ url_for('menu') }}" class="btn btn-primary btn-large">
+                    <i class="fas fa-utensils"></i>
+                    Explore Menu
+                </a>
+                <a href="#featured" class="btn btn-secondary btn-large">
+                    <i class="fas fa-star"></i>
+                    Featured Dishes
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="hero-scroll">
+        <div class="scroll-indicator">
+            <span>Scroll Down</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features">
+    <div class="container">
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-shipping-fast"></i>
+                </div>
+                <h3>Fast Delivery</h3>
+                <p>Get your favorite dishes delivered hot and fresh within 30-45 minutes</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-award"></i>
+                </div>
+                <h3>Premium Quality</h3>
+                <p>Only the finest ingredients sourced from trusted suppliers</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <h3>Order Tracking</h3>
+                <p>Track your order in real-time with our advanced tracking system</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+                <h3>Secure Payment</h3>
+                <p>Multiple payment options including Lipa and credit cards</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="categories">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Our Categories</h2>
+            <p class="section-subtitle">Explore our diverse range of culinary offerings</p>
+        </div>
+        
+        <div class="categories-grid">
+            {% for category in categories %}
+            <div class="category-card" onclick="window.location.href='{{ url_for('menu') }}#category-{{ category.id }}'">
+                <div class="category-image">
+                    <img src="{{ category.image }}" alt="{{ category.name }}">
+                    <div class="category-overlay">
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </div>
+                <div class="category-content">
+                    <h3>{{ category.name }}</h3>
+                    <p>{{ category.description }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Items Section -->
+<section class="featured" id="featured">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Featured Dishes</h2>
+            <p class="section-subtitle">Chef's special recommendations just for you</p>
+        </div>
+        
+        <div class="featured-grid">
+            {% for item in featured_items %}
+            <div class="menu-card featured-card">
+                <div class="menu-card-image">
+                    <img src="{{ item.image }}" alt="{{ item.name }}">
+                    <div class="menu-card-badge">Featured</div>
+                    <div class="menu-card-overlay">
+                        <button class="btn btn-primary add-to-cart-btn" 
+                                data-id="{{ item.id }}" 
+                                data-name="{{ item.name }}" 
+                                data-price="{{ item.price }}"
+                                data-image="{{ item.image }}">
+                            <i class="fas fa-plus"></i>
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="menu-card-content">
+                    <div class="menu-card-header">
+                        <h3 class="menu-card-title">{{ item.name }}</h3>
+                        <span class="menu-card-price">{{ "{:,.0f}".format(item.price) }} TZS</span>
+                    </div>
+                    <p class="menu-card-description">{{ item.description }}</p>
+                    <div class="menu-card-meta">
+                        <span class="prep-time">
+                            <i class="fas fa-clock"></i>
+                            {{ item.preparation_time }} min
+                        </span>
+                        <div class="rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="featured-cta">
+            <a href="{{ url_for('menu') }}" class="btn btn-primary btn-large">
+                <i class="fas fa-utensils"></i>
+                View Full Menu
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="stats">
+    <div class="stats-background">
+        <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200" alt="Restaurant">
+        <div class="stats-overlay"></div>
+    </div>
+    
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-number" data-target="1000">0</div>
+                <div class="stat-label">Happy Customers</div>
+            </div>
+            
+            <div class="stat-item">
+                <div class="stat-number" data-target="50">0</div>
+                <div class="stat-label">Menu Items</div>
+            </div>
+            
+            <div class="stat-item">
+                <div class="stat-number" data-target="5">0</div>
+                <div class="stat-label">Years Experience</div>
+            </div>
+            
+            <div class="stat-item">
+                <div class="stat-number" data-target="24">0</div>
+                <div class="stat-label">Hours Service</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta">
+    <div class="container">
+        <div class="cta-content">
+            <h2>Ready to Order?</h2>
+            <p>Join thousands of satisfied customers and experience the best flavors in town</p>
+            <div class="cta-buttons">
+                <a href="{{ url_for('menu') }}" class="btn btn-primary btn-large">
+                    <i class="fas fa-shopping-cart"></i>
+                    Order Now
+                </a>
+                {% if not current_user.is_authenticated %}
+                <a href="{{ url_for('register') }}" class="btn btn-secondary btn-large">
+                    <i class="fas fa-user-plus"></i>
+                    Sign Up
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Animate stats on scroll
+function animateStats() {
+    const stats = document.querySelectorAll('.stat-number');
+    
+    stats.forEach(stat => {
+        const target = parseInt(stat.getAttribute('data-target'));
+        const increment = target / 100;
+        let current = 0;
+        
+        const timer = setInterval(() => {
+            current += increment;
+            stat.textContent = Math.floor(current);
+            
+            if (current >= target) {
+                stat.textContent = target;
+                clearInterval(timer);
+            }
+        }, 20);
+    });
+}
+
+// Trigger animation when stats section is visible
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            animateStats();
+            observer.unobserve(entry.target);
+        }
+    });
+});
+
+const statsSection = document.querySelector('.stats');
+if (statsSection) {
+    observer.observe(statsSection);
+}
+
+// Smooth scroll for hero scroll indicator
+document.querySelector('.hero-scroll')?.addEventListener('click', () => {
+    document.querySelector('.features').scrollIntoView({ behavior: 'smooth' });
+});
+</script>
+{% endblock %}

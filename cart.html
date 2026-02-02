@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Cart - Savory Delights{% endblock %}
+
+{% block content %}
+<section class="cart-section">
+    <div class="container">
+        <div class="cart-header">
+            <h1>Your Cart</h1>
+            <p>Review your selected items before checkout</p>
+        </div>
+        
+        <div class="cart-content">
+            <div class="cart-items" id="cart-items">
+                <!-- Cart items will be populated by JavaScript -->
+            </div>
+            
+            <div class="cart-summary">
+                <div class="summary-card">
+                    <h3>Order Summary</h3>
+                    
+                    <div class="summary-row">
+                        <span>Subtotal:</span>
+                        <span id="cart-subtotal">0 TZS</span>
+                    </div>
+                    
+                    <div class="summary-row">
+                        <span>Delivery Fee:</span>
+                        <span id="delivery-fee">5,000 TZS</span>
+                    </div>
+                    
+                    <div class="summary-row">
+                        <span>Tax (18%):</span>
+                        <span id="cart-tax">0 TZS</span>
+                    </div>
+                    
+                    <div class="summary-divider"></div>
+                    
+                    <div class="summary-row total">
+                        <span>Total:</span>
+                        <span id="cart-total">0 TZS</span>
+                    </div>
+                    
+                    <div class="cart-actions">
+                        <button class="btn btn-secondary btn-large" onclick="clearCart()">
+                            <i class="fas fa-trash"></i>
+                            Clear Cart
+                        </button>
+                        <a href="{{ url_for('checkout') }}" class="btn btn-primary btn-large" id="checkout-btn">
+                            <i class="fas fa-credit-card"></i>
+                            Proceed to Checkout
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="promo-code">
+                    <h4>Have a promo code?</h4>
+                    <div class="promo-input">
+                        <input type="text" placeholder="Enter promo code" id="promo-code">
+                        <button class="btn btn-secondary" onclick="applyPromoCode()">Apply</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="empty-cart" id="empty-cart" style="display: none;">
+            <div class="empty-cart-content">
+                <i class="fas fa-shopping-cart"></i>
+                <h2>Your cart is empty</h2>
+                <p>Looks like you haven't added any items to your cart yet.</p>
+                <a href="{{ url_for('menu') }}" class="btn btn-primary btn-large">
+                    <i class="fas fa-utensils"></i>
+                    Browse Menu
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    displayCartItems();
+    updateCartSummary();
+});
+
+function displayCartItems() {
+    const cart = getCart();
+    const cartItemsContainer = document.getElementById('cart-items');
+    const emptyCart = document.getElementById('empty-cart');
+    const cartContent = document.querySelector('.cart-content');
+    
+    if (cart.length === 0) {
+        cartContent.style.display = 'none';
+        emptyCart.style.display = 'block';
+        return;
+    }
+    
+    cartContent.style.display = 'grid';
+    emptyCart.style.display = 'none';
+    
+    cartItemsContainer.innerHTML = cart.map(item => `
+        <div class="cart-item" data-id="${item.id}">
+            <div class="cart-item-image">
+                <img src="${item.image}" alt="${item.name}">
+            </div>
+            
+            <div class="cart-item-details">
+                <h3>${item.name}</h3>
+                <p class="cart-item-price">${formatPrice(item.price)} TZS each</p>
+            </div>
+            
+            <div class="cart-item-quantity">
+                <button class="quantity-btn" onclick="updateQuantity(${item.id}, ${item.quantity - 1})">-</button>
+                <span class="quantity-display">${item.quantity}</span>
+                <button class="quantity-btn" onclick="updateQuantity(${item.id}, ${item.quantity + 1})">+</button>
+            </div>
+            
+            <div class="cart-item-total">
+                <span class="item-total">${formatPrice(item.price * item.quantity)} TZS</span>
+            </div>
+            
+            <div class="cart-item-actions">
+                <button class="remove-btn" onclick="removeFromCart(${item.id})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateQuantity(itemId, newQuantity) {
+    if (newQuantity <= 0) {
+        removeFromCart(itemId);
+        return;
+    }
+    
+    let cart = getCart();
+    const itemIndex = cart.findIndex(item => item.id === itemId);
+    
+    if (itemIndex !== -1) {
+        cart[itemIndex].quantity = newQuantity;
+        saveCart(cart);
+        displayCartItems();
+        updateCartSummary();
+        updateCartCount();
+    }
+}
+
+function updateCartSummary() {
+    const cart = getCart();
+    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const deliveryFee = subtotal > 0 ? 5000 : 0;
+    const tax = subtotal * 0.18;
+    const total = subtotal + deliveryFee + tax;
+    
+    document.getElementById('cart-subtotal').textContent = formatPrice(subtotal) + ' TZS';
+    document.getElementById('delivery-fee').textContent = formatPrice(deliveryFee) + ' TZS';
+    document.getElementById('cart-tax').textContent = formatPrice(tax) + ' TZS';
+    document.getElementById('cart-total').textContent = formatPrice(total) + ' TZS';
+    
+    // Disable checkout if cart is empty
+    const checkoutBtn = document.getElementById('checkout-btn');
+    if (cart.length === 0) {
+        checkoutBtn.style.pointerEvents = 'none';
+        checkoutBtn.style.opacity = '0.5';
+    } else {
+        checkoutBtn.style.pointerEvents = 'auto';
+        checkoutBtn.style.opacity = '1';
+    }
+}
+
+function clearCart() {
+    if (confirm('Are you sure you want to clear your cart?')) {
+        saveCart([]);
+        displayCartItems();
+        updateCartSummary();
+        updateCartCount();
+        showToast('Cart cleared successfully', 'info');
+    }
+}
+
+function applyPromoCode() {
+    const promoCode = document.getElementById('promo-code').value.trim();
+    
+    if (!promoCode) {
+        showToast('Please enter a promo code', 'error');
+        return;
+    }
+    
+    // Mock promo code validation
+    const validCodes = {
+        'WELCOME10': 0.1,
+        'SAVE20': 0.2,
+        'NEWUSER': 0.15
+    };
+    
+    if (validCodes[promoCode.toUpperCase()]) {
+        const discount = validCodes[promoCode.toUpperCase()];
+        showToast(`Promo code applied! ${(discount * 100)}% discount`, 'success');
+        // Apply discount logic here
+    } else {
+        showToast('Invalid promo code', 'error');
+    }
+}
+</script>
+{% endblock %}

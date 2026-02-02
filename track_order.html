@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Track Order - Savory Delights{% endblock %}
+
+{% block extra_head %}
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBzjSrMjnw9UDjq0x09lmOUeem_fVlF4uA"></script>
+{% endblock %}
+
+{% block content %}
+<section class="track-order-section">
+    <div class="container">
+        <div class="track-header">
+            <h1>Track Your Order</h1>
+            <p>Order #{{ order.order_number }}</p>
+        </div>
+        
+        <div class="track-content">
+            <div class="track-main">
+                <!-- Order Status Timeline -->
+                <div class="status-timeline">
+                    <div class="timeline-item {{ 'active' if order.status in ['pending', 'confirmed', 'preparing', 'ready', 'delivered'] else '' }}">
+                        <div class="timeline-icon">
+                            <i class="fas fa-receipt"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h3>Order Placed</h3>
+                            <p>{{ order.created_at.strftime('%H:%M, %d %b %Y') }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item {{ 'active' if order.status in ['confirmed', 'preparing', 'ready', 'delivered'] else '' }}">
+                        <div class="timeline-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h3>Order Confirmed</h3>
+                            <p>Your order has been confirmed</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item {{ 'active' if order.status in ['preparing', 'ready', 'delivered'] else '' }}">
+                        <div class="timeline-icon">
+                            <i class="fas fa-utensils"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h3>Preparing</h3>
+                            <p>Our chefs are preparing your delicious meal</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item {{ 'active' if order.status in ['ready', 'delivered'] else '' }}">
+                        <div class="timeline-icon">
+                            <i class="fas fa-shipping-fast"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h3>Out for Delivery</h3>
+                            <p>Your order is on its way to you</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item {{ 'active' if order.status == 'delivered' else '' }}">
+                        <div class="timeline-icon">
+                            <i class="fas fa-home"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h3>Delivered</h3>
+                            <p>Enjoy your meal!</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Order Map -->
+                <div class="order-map-container">
+                    <h3>Delivery Location</h3>
+                    <div id="order-map" class="order-map"></div>
+                </div>
+                
+                <!-- Order Items -->
+                <div class="order-items">
+                    <h3>Order Items</h3>
+                    {% for item in order.items %}
+                    <div class="order-item">
+                        <img src="{{ item.menu_item.image }}" alt="{{ item.menu_item.name }}">
+                        <div class="item-details">
+                            <h4>{{ item.menu_item.name }}</h4>
+                            <p>Quantity: {{ item.quantity }}</p>
+                            <span class="item-price">{{ "{:,.0f}".format(item.price * item.quantity) }} TZS</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Order Summary Sidebar -->
+            <div class="order-summary">
+                <div class="summary-card">
+                    <h3>Order Summary</h3>
+                    
+                    <div class="summary-row">
+                        <span>Order Number:</span>
+                        <span>{{ order.order_number }}</span>
+                    </div>
+                    
+                    <div class="summary-row">
+                        <span>Status:</span>
+                        <span class="status-badge status-{{ order.status }}">{{ order.status.title() }}</span>
+                    </div>
+                    
+                    <div class="summary-row">
+                        <span>Payment:</span>
+                        <span class="payment-badge payment-{{ order.payment_status }}">{{ order.payment_status.title() }}</span>
+                    </div>
+                    
+                    <div class="summary-row">
+                        <span>Total Amount:</span>
+                        <span class="total-amount">{{ "{:,.0f}".format(order.total_amount) }} TZS</span>
+                    </div>
+                    
+                    <div class="summary-row">
+                        <span>Delivery Address:</span>
+                        <span>{{ order.delivery_address }}</span>
+                    </div>
+                    
+                    {% if order.estimated_delivery %}
+                    <div class="summary-row">
+                        <span>Estimated Delivery:</span>
+                        <span>{{ order.estimated_delivery.strftime('%H:%M, %d %b') }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    {% if order.notes %}
+                    <div class="summary-row">
+                        <span>Notes:</span>
+                        <span>{{ order.notes }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="order-actions">
+                    {% if order.status == 'pending' %}
+                    <button class="btn btn-danger" onclick="cancelOrder({{ order.id }})">
+                        <i class="fas fa-times"></i>
+                        Cancel Order
+                    </button>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('my_orders') }}" class="btn btn-secondary">
+                        <i class="fas fa-list"></i>
+                        View All Orders
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let map, marker;
+let orderId = {{ order.id }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeMap();
+    startOrderTracking();
+});
+
+function initializeMap() {
+    const lat = {{ order.delivery_lat or -6.7924 }};
+    const lng = {{ order.delivery_lng or 39.2083 }};
+    
+    map = new google.maps.Map(document.getElementById('order-map'), {
+        center: { lat: lat, lng: lng },
+        zoom: 15,
+        styles: [
+            {
+                featureType: 'all',
+                elementType: 'geometry.fill',
+                stylers: [{ color: '#ffd700' }]
+            }
+        ]
+    });
+    
+    // Delivery location marker
+    marker = new google.maps.Marker({
+        position: { lat: lat, lng: lng },
+        map: map,
+        title: 'Delivery Location',
+        icon: {
+            url: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png'
+        }
+    });
+    
+    // Restaurant location marker
+    const restaurantMarker = new google.maps.Marker({
+        position: { lat: -6.7924, lng: 39.2083 },
+        map: map,
+        title: 'Savory Delights Restaurant',
+        icon: {
+            url: 'https://maps.google.com/mapfiles/ms/icons/yellow-dot.png'
+        }
+    });
+}
+
+function startOrderTracking() {
+    // Poll for order status updates every 30 seconds
+    setInterval(updateOrderStatus, 30000);
+}
+
+async function updateOrderStatus() {
+    try {
+        const response = await fetch(`/api/order-status/${orderId}`);
+        const data = await response.json();
+        
+        if (data.status !== '{{ order.status }}') {
+            // Reload page if status changed
+            location.reload();
+        }
+    } catch (error) {
+        console.error('Error updating order status:', error);
+    }
+}
+
+async function cancelOrder(orderId) {
+    if (!confirm('Are you sure you want to cancel this order?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/admin/update-order-status', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                order_id: orderId,
+                status: 'cancelled'
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showToast('Order cancelled successfully', 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast('Failed to cancel order', 'error');
+        }
+    } catch (error) {
+        showToast('An error occurred', 'error');
+    }
+}
+</script>
+{% endblock %}
